@@ -1,14 +1,15 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "lobsters-kanban",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "kanban",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "esbuild src/board/*.test.ts --bundle --platform=node --format=esm --outdir=node_modules/.cache/lobsters-kanban-tests --log-level=warning && for test in node_modules/.cache/lobsters-kanban-tests/*.js; do node \"$test\" || exit 1; done"
 	},
 	"keywords": [],
 	"license": "0BSD",
