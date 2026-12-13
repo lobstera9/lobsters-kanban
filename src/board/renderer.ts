@@ -76,6 +76,8 @@ export class BoardRenderer {
 	private suppressNextClick = false;
 	/** Last pointer height during a drag, used to pick the drop position. */
 	private dropY = 0;
+	/** True while a card is being dragged, so the cards' touch guards block scrolling and Obsidian's swipe gestures. */
+	private touchDragActive = false;
 	/** Section names of the board last rendered, for the card menu's move items. */
 	private sectionNames: readonly string[] = [];
 
@@ -343,6 +345,18 @@ export class BoardRenderer {
 
 	/** Holding a card still for {@link LONG_PRESS_MS} picks it up; moving earlier cancels. */
 	private attachLongPressDrag(cardEl: HTMLElement, address: TicketAddress): void {
+		// Browsers decide at touch start whether a gesture can be blocked, so this guard must exist before the drag begins.
+		cardEl.addEventListener(
+			'touchmove',
+			(event) => {
+				if (!this.touchDragActive) return;
+				event.preventDefault();
+				event.stopPropagation();
+			},
+			{ passive: false },
+		);
+		// Android fires contextmenu during a long press, which would cancel the drag.
+		cardEl.addEventListener('contextmenu', (event) => event.preventDefault());
 		cardEl.addEventListener('pointerdown', (down) => {
 			this.suppressNextClick = false;
 			if (down.button !== 0) return;
@@ -382,6 +396,7 @@ export class BoardRenderer {
 		activeDocument.body.appendChild(ghostEl);
 		activeDocument.body.addClass('lk-is-dragging');
 		cardEl.addClass('is-dragging');
+		this.touchDragActive = true;
 		this.suppressNextClick = true;
 		this.moveDrag(drag, x, y);
 
@@ -397,6 +412,7 @@ export class BoardRenderer {
 			ghostEl.remove();
 			activeDocument.body.removeClass('lk-is-dragging');
 			cardEl.removeClass('is-dragging');
+			this.touchDragActive = false;
 			this.clearDropMarks();
 			if (drop) this.dropDrag(drag);
 		};
